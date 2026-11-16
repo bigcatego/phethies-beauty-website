@@ -1,0 +1,29 @@
+# Backups
+*.bak
+*.backup
+assets-backup/
+
+# Archives
+*.zip
+*.rar
+*.tar
+*.tar.gz
+
+# AWS configuration exports
+distribution-config
+oac
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+.aws/
+*credentials*
+*.pem
+*.key
+
+# Development files
+__pycache__/
+.DS_Store
+.vscode/
+.idea/
