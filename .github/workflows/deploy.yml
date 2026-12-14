@@ -32,6 +32,9 @@ jobs:
             "index.html"
             "css/style.css"
             "js/script.js"
+            "js/comments.js"
+            "js/config.js"
+            "admin.html"
             "assets/logo.png"
             "assets/services/nails-black-stiletto.webp"
             "assets/services/lashes-extension-closeup.webp"
@@ -61,6 +64,13 @@ jobs:
             --content-type "text/html; charset=utf-8" \
             --cache-control "public,max-age=300"
 
+      - name: Deploy admin page
+        run: |
+          aws s3 cp admin.html \
+            s3://phethies-beauty-437860542285/admin.html \
+            --content-type "text/html; charset=utf-8" \
+            --cache-control "no-store"
+
       - name: Deploy CSS
         run: |
           aws s3 sync css/ \
@@ -75,6 +85,8 @@ jobs:
             s3://phethies-beauty-437860542285/js/ \
             --exclude "*" \
             --include "script.js" \
+            --include "comments.js" \
+            --include "config.js" \
             --cache-control "public,max-age=3600"
 
       - name: Deploy Images

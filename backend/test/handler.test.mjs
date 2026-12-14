@@ -1,0 +1,27 @@
+import { createHandler } from "../src/index.mjs";
+import assert from "node:assert/strict";
+const rows=new Map();
+const db={put:async i=>rows.set(i.id,{...i}),byStatus:async(s,l)=>[...rows.values()].filter(r=>r.status===s).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,l),
+ approve:async id=>{if(!rows.has(id))return false;rows.get(id).status="APPROVED";return true},remove:async id=>{rows.delete(id)}};
+let n=0;const h=createHandler({db,adminKey:"super-secret-admin-key",newId:()=>"id-0000000"+(++n),now:()=>new Date(2026,11,14,10,n)});
+const ev=(method,path,body,headers={},q)=>({requestContext:{http:{method}},rawPath:path,headers,body:body&&JSON.stringify(body),queryStringParameters:q});
+const A={"x-admin-key":"super-secret-admin-key"};
+const post=b=>h(ev("POST","/comments",b));
+let r=await post({name:"Thandi",rating:5,text:"Love my nails!"});assert.equal(r.statusCode,201);
+r=await post({name:"Lerato",rating:4,text:"Great lashes, very neat"});assert.equal(r.statusCode,201);
+assert.equal((await post({name:"X",rating:9,text:"hello"})).statusCode,400);
+assert.equal((await post({name:"",rating:5,text:"hello"})).statusCode,400);
+assert.equal((await post({name:"Spam",rating:5,text:"visit www.spam.com now"})).statusCode,400);
+assert.equal((await post({name:"Bot",rating:5,text:"hello there",website:"x"})).statusCode,201);
+assert.equal(rows.size,2,"honeypot must not store");
+r=await h(ev("GET","/comments"));assert.equal(JSON.parse(r.body).count,0);
+assert.equal((await h(ev("GET","/admin/comments"))).statusCode,401);
+assert.equal((await h(ev("GET","/admin/comments",null,{"x-admin-key":"wrong"}))).statusCode,401);
+r=await h(ev("GET","/admin/comments",null,A));const pend=JSON.parse(r.body).comments;assert.equal(pend.length,2);
+assert.equal((await h(ev("POST","/admin/comments/"+pend[0].id+"/approve",null,A))).statusCode,200);
+assert.equal((await h(ev("POST","/admin/comments/id-99999999/approve",null,A))).statusCode,404);
+r=JSON.parse((await h(ev("GET","/comments"))).body);assert.equal(r.count,1);assert.ok(!("id" in r.comments[0]));console.log("public after approve:",r);
+assert.equal((await h(ev("DELETE","/admin/comments/"+pend[1].id,null,A))).statusCode,200);assert.equal(rows.size,1);
+assert.equal((await h(ev("GET","/nothing"))).statusCode,404);
+const big=await h({...ev("POST","/comments"),body:"x".repeat(5000)});assert.equal(big.statusCode,413);
+console.log("all backend tests passed");

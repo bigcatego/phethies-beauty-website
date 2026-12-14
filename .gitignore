@@ -27,3 +27,6 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+.aws-sam/
+backend/samconfig.toml
+node_modules/

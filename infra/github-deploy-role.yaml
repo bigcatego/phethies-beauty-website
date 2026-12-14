@@ -1,0 +1,82 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Lets GitHub Actions deploy the Phethie's website (S3 upload + CloudFront invalidation)
+  without any stored AWS keys, using OpenID Connect (OIDC). Least privilege.
+
+Parameters:
+  GitHubOrg:
+    Type: String
+    Default: bigcatego
+  GitHubRepo:
+    Type: String
+    Default: phethies-beauty-website
+  GitHubBranch:
+    Type: String
+    Default: main
+  BucketName:
+    Type: String
+    Default: phethies-beauty-437860542285
+  DistributionId:
+    Type: String
+    Default: E90XOUCAX1Q2H
+  RoleName:
+    Type: String
+    Default: PhethiesBeautyGitHubDeployRole
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+    Description: >
+      An AWS account can only have ONE GitHub OIDC provider. Leave "false" if
+      `aws iam list-open-id-connect-providers` already shows token.actions.githubusercontent.com.
+
+Conditions:
+  MakeProvider: !Equals [!Ref CreateOidcProvider, "true"]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: MakeProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+              StringLike:
+                "token.actions.githubusercontent.com:sub": !Sub "repo:${GitHubOrg}/${GitHubRepo}:ref:refs/heads/${GitHubBranch}"
+      Policies:
+        - PolicyName: DeployWebsite
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ListBucket
+                Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}"
+              - Sid: UploadObjects
+                Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}/*"
+              - Sid: InvalidateCache
+                Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DistributionId}"
+
+Outputs:
+  RoleArn:
+    Description: Must match role-to-assume in .github/workflows/deploy.yml
+    Value: !GetAtt DeployRole.Arn
