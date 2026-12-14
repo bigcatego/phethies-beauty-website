@@ -33,6 +33,7 @@
     <script defer="" src="js/config.js"></script>
     <script defer="" src="js/script.js"></script>
     <script defer="" src="js/comments.js"></script>
+    <script defer="" src="js/gallery.js"></script>
   </head>
   <body>
     <div class="announcement">
@@ -354,9 +355,10 @@
               <span class="eyebrow">THE PORTFOLIO</span>
               <h2>Little details. <em>Big impact.</em></h2>
             </div>
-            <p>A peek at nail looks featured on our Facebook page.</p>
+            <p>A look at our own work: nails, lashes and hair, all photographed at the studio.</p>
           </div>
-          <div class="gallery-grid">
+          <h3 class="gallery-sub">Nails</h3>
+          <div class="gallery-grid" data-sources="nails:Nail design">
             <img
               alt="Manicure portfolio photo 1"
               loading="lazy"
@@ -390,6 +392,10 @@
               loading="lazy"
               src="assets/nails-8.webp"
             />
+          </div>
+          <div class="gallery-block" hidden>
+            <h3 class="gallery-sub">Hair &amp; Lashes</h3>
+            <div class="gallery-grid" data-sources="eye-lashes:Lash extensions,hair:Hair braiding style"></div>
           </div>
           <p class="fine-print">
             Explore our collection of beautifully crafted nail designs, where

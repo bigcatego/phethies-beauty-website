@@ -110,6 +110,7 @@ JS_ARGS=(
     --include "script.js"
     --include "comments.js"
     --include "config.js"
+    --include "gallery.js"
     --cache-control "public,max-age=3600"
 )
 
@@ -130,7 +131,7 @@ echo "Step 5: Uploading website images..."
 IMAGE_ARGS=(
     --exclude "*"
     --include "logo.png"
-    --include "nails-*.webp"
+    --include "*.webp"
     --include "services/*.webp"
     --cache-control "public,max-age=2592000"
 )

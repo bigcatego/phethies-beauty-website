@@ -1012,3 +1012,6 @@ footer {
 .review-fb { text-align: center; margin: 30px 0 0; font-size: 14px; }
 .review-fb a { color: var(--rose-dark); text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 860px) { .reviews-layout { grid-template-columns: 1fr; gap: 26px; } .review-list { max-height: none; } }
+
+.gallery-sub { font-family: "Playfair Display", serif; font-size: 1.3rem; margin: 6px 0 14px; }
+.gallery-block { margin-top: 28px; }
