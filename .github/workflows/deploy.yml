@@ -50,7 +50,13 @@ jobs:
           done
 
           echo "All required files exist."
-
+          
+      - name: Debug GitHub context
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Branch/Ref: $GITHUB_REF"
+          echo "Event: $GITHUB_EVENT_NAME"
+          
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -95,7 +101,6 @@ jobs:
             s3://phethies-beauty-437860542285/assets/ \
             --exclude "*" \
             --include "logo.png" \
-            --include "nails-4.jpg" \
             --include "nails-*.webp" \
             --include "services/*.webp" \
             --cache-control "public,max-age=2592000"
