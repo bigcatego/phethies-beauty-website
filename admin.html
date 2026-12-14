@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Comments admin · Phethie's</title>
+<link href="css/style.css" rel="stylesheet" />
+<style>
+body{background:var(--cream)}
+.adm{max-width:760px;margin:0 auto;padding:40px 18px 80px}
+.adm h1{font:500 34px var(--serif);margin:0 0 6px}
+.adm h2{font:500 22px var(--serif);margin:34px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--gold)}
+.adm .row{display:flex;gap:8px;margin:14px 0}
+.adm input{flex:1;border:1px solid #e4d8d4;background:#fff;padding:11px 12px;font:inherit}
+.adm .item{background:#fff;border:1px solid var(--line);padding:16px 18px;margin-bottom:10px}
+.adm .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+.adm .stars{color:var(--gold)}
+.adm .acts{display:flex;gap:8px;margin-top:10px}
+.adm button{border:1px solid var(--rose-dark);background:var(--rose-dark);color:#fff;padding:8px 16px;font:700 13px var(--sans);cursor:pointer}
+.adm button.ghost{background:#fff;color:var(--rose-dark)}
+.adm p.empty{color:var(--muted)}#amsg{font-weight:700;color:#a3343f;min-height:22px}
+</style>
+</head>
+<body>
+<main class="adm">
+  <h1>Comments admin</h1>
+  <p class="empty">Approve comments so they show on the website, or delete the ones you don't want.</p>
+  <div class="row"><input id="key" type="password" placeholder="Admin password" autocomplete="current-password" /><button id="go">Open</button></div>
+  <p id="amsg" role="status"></p>
+  <h2>Waiting for approval</h2><div id="pending"></div>
+  <h2>Showing on the website</h2><div id="approved"></div>
+</main>
+<script src="js/config.js"></script>
+<script>
+const API=(window.PHETHIE_API||'').replace(/\/+$/,''),key=document.getElementById('key'),amsg=document.getElementById('amsg');
+key.value=sessionStorage.getItem('phk')||'';
+async function call(path,opt={}){const r=await fetch(API+path,{...opt,headers:{'x-admin-key':key.value}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===401?'Wrong password.':(d.error||'Something went wrong.'));return d;}
+function draw(box,items,pending){box.innerHTML='';if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent=pending?'Nothing waiting. All caught up!':'Nothing showing yet.';box.appendChild(p);return;}
+ items.forEach(c=>{const d=document.createElement('div');d.className='item';
+  const m=document.createElement('div');m.className='meta';m.textContent=c.name+' · '+new Date(c.createdAt).toLocaleString('en-ZA');
+  const s=document.createElement('div');s.className='stars';s.textContent='★'.repeat(c.rating)+'☆'.repeat(5-c.rating);
+  const t=document.createElement('div');t.textContent=c.text;t.style.whiteSpace='pre-line';t.style.overflowWrap='anywhere';
+  const a=document.createElement('div');a.className='acts';
+  if(pending){const ok=document.createElement('button');ok.textContent='Approve';ok.onclick=()=>act('/admin/comments/'+c.id+'/approve',{method:'POST'});a.appendChild(ok);}
+  const del=document.createElement('button');del.className='ghost';del.textContent='Delete';del.onclick=()=>{if(confirm('Delete this comment for good?'))act('/admin/comments/'+c.id,{method:'DELETE'});};a.appendChild(del);
+  d.append(m,s,t,a);box.appendChild(d);});}
+async function act(p,o){try{await call(p,o);amsg.textContent='';load();}catch(e){amsg.textContent=e.message;}}
+async function load(){if(!API){amsg.textContent='The API address is not set in js/config.js yet.';return;}
+ try{const [p,a]=await Promise.all([call('/admin/comments?status=PENDING'),call('/admin/comments?status=APPROVED')]);sessionStorage.setItem('phk',key.value);amsg.textContent='';
+  draw(document.getElementById('pending'),p.comments,true);draw(document.getElementById('approved'),a.comments,false);}
+ catch(e){amsg.textContent=e.message;}}
+document.getElementById('go').onclick=load;key.addEventListener('keydown',e=>{if(e.key==='Enter')load();});
+if(key.value)load();
+</script>
+</body>
+</html>

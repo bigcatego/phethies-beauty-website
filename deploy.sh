@@ -36,6 +36,9 @@ REQUIRED_FILES=(
     "index.html"
     "css/style.css"
     "js/script.js"
+    "js/comments.js"
+    "js/config.js"
+    "admin.html"
     "assets/logo.png"
     "assets/services/nails-black-stiletto.webp"
     "assets/services/lashes-extension-closeup.webp"
@@ -70,6 +73,11 @@ aws s3 cp index.html "s3://$BUCKET/index.html" \
     --cache-control "public,max-age=300" \
     "${HTML_ARGS[@]}"
 
+aws s3 cp admin.html "s3://$BUCKET/admin.html" \
+    --content-type "text/html; charset=utf-8" \
+    --cache-control "no-store" \
+    "${HTML_ARGS[@]}"
+
 # --------------------------------------
 # Step 3: Upload CSS
 # --------------------------------------
@@ -100,6 +108,8 @@ echo "Step 4: Uploading JavaScript..."
 JS_ARGS=(
     --exclude "*"
     --include "script.js"
+    --include "comments.js"
+    --include "config.js"
     --cache-control "public,max-age=3600"
 )
 

@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Comments and reviews for Phethie's Beauty and Glamour (API Gateway + Lambda + DynamoDB)
+
+Parameters:
+  AdminKey:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Secret password for the admin page. At least 16 characters. Keep it private.
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: "https://www.phethiesbeauty.co.za,https://phethiesbeauty.co.za,https://d260k120swgcmk.cloudfront.net,http://127.0.0.1:8000"
+    Description: Website addresses allowed to call the API (comma separated, no trailing slash).
+
+Resources:
+  CommentsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+        - { AttributeName: createdAt, AttributeType: S }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: byStatus
+          KeySchema:
+            - { AttributeName: status, KeyType: HASH }
+            - { AttributeName: createdAt, KeyType: RANGE }
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  CommentsApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowMethods: [GET, POST, DELETE, OPTIONS]
+        AllowHeaders: [content-type, x-admin-key]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      RouteSettings:
+        "POST /comments":
+          ThrottlingBurstLimit: 3
+          ThrottlingRateLimit: 1
+
+  CommentsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: index.handler
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 10
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref CommentsTable
+          ADMIN_KEY: !Ref AdminKey
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CommentsTable
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub "${CommentsTable.Arn}/index/byStatus"
+      Events:
+        List:
+          Type: HttpApi
+          Properties: { ApiId: !Ref CommentsApi, Path: /comments, Method: GET }
+        Create:
+          Type: HttpApi
+          Properties: { ApiId: !Ref CommentsApi, Path: /comments, Method: POST }
+        AdminList:
+          Type: HttpApi
+          Properties: { ApiId: !Ref CommentsApi, Path: /admin/comments, Method: GET }
+        AdminApprove:
+          Type: HttpApi
+          Properties: { ApiId: !Ref CommentsApi, Path: "/admin/comments/{id}/approve", Method: POST }
+        AdminDelete:
+          Type: HttpApi
+          Properties: { ApiId: !Ref CommentsApi, Path: "/admin/comments/{id}", Method: DELETE }
+
+Outputs:
+  ApiUrl:
+    Description: Paste this into js/config.js
+    Value: !Sub "https://${CommentsApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  TableName:
+    Value: !Ref CommentsTable

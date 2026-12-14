@@ -1,0 +1,106 @@
+name: Deploy Phethie's Beauty Website
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to AWS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate required files
+        run: |
+          set -euo pipefail
+
+          required_files=(
+            "index.html"
+            "css/style.css"
+            "js/script.js"
+            "assets/logo.png"
+            "assets/services/nails-black-stiletto.webp"
+            "assets/services/lashes-extension-closeup.webp"
+            "assets/services/hair-braided-updo.webp"
+            "assets/services/massage-spa.webp"
+          )
+
+          for file in "${required_files[@]}"; do
+            if [[ ! -f "$file" ]]; then
+              echo "Missing file: $file"
+              exit 1
+            fi
+          done
+
+          echo "All required files exist."
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::437860542285:role/PhethiesBeautyGitHubDeployRole
+          aws-region: af-south-1
+
+      - name: Deploy HTML
+        run: |
+          aws s3 cp index.html \
+            s3://phethies-beauty-437860542285/index.html \
+            --content-type "text/html; charset=utf-8" \
+            --cache-control "public,max-age=300"
+
+      - name: Deploy CSS
+        run: |
+          aws s3 sync css/ \
+            s3://phethies-beauty-437860542285/css/ \
+            --exclude "*" \
+            --include "style.css" \
+            --cache-control "public,max-age=3600"
+
+      - name: Deploy JavaScript
+        run: |
+          aws s3 sync js/ \
+            s3://phethies-beauty-437860542285/js/ \
+            --exclude "*" \
+            --include "script.js" \
+            --cache-control "public,max-age=3600"
+
+      - name: Deploy Images
+        run: |
+          aws s3 sync assets/ \
+            s3://phethies-beauty-437860542285/assets/ \
+            --exclude "*" \
+            --include "logo.png" \
+            --include "nails-4.jpg" \
+            --include "nails-*.webp" \
+            --include "services/*.webp" \
+            --cache-control "public,max-age=2592000"
+
+      - name: Deploy SEO files
+        run: |
+          aws s3 cp sitemap.xml s3://phethies-beauty-437860542285/sitemap.xml \
+            --content-type "application/xml" --cache-control "public,max-age=3600"
+          aws s3 cp robots.txt s3://phethies-beauty-437860542285/robots.txt \
+            --content-type "text/plain" --cache-control "public,max-age=3600"
+
+      - name: Invalidate CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id E90XOUCAX1Q2H \
+            --paths "/*"
+
+      - name: Deployment complete
+        run: |
+          echo "Phethie's Beauty and Glamour deployed successfully."

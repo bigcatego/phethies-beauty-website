@@ -15,7 +15,7 @@ Then visit http://localhost:8000
 ## Features
 
 - Responsive homepage and branding
-- Services with honest "Ask for current prices" messaging
+- Services plus an accordion price list for nails and toes (lowest to highest). Lashes, hair and massage say "on request"
 - Gallery of nail photos cropped from the supplied Facebook screenshots
 - WhatsApp booking enquiry form with name, service, preferred date/time and notes
 - About section (without an invented biography)
@@ -27,9 +27,9 @@ Then visit http://localhost:8000
 ## Business information
 
 - Name: Phethie's Beauty and Glamour
-- WhatsApp: 074 343 4539 / international: +27 74 343 4539
+- WhatsApp: 074 343 4539 (+27 74 343 4539) and 063 187 9586 (+27 63 187 9586)
 - Facebook: https://www.facebook.com/profile.php?id=61589387414254
-- Address shown on Facebook: 34 Kimberly, Johannesburg, South Africa, 2094
+- Address: 91 Juta Street, Braamfontein, Johannesburg
 
 ## Before going live
 
@@ -50,3 +50,8 @@ Then visit http://localhost:8000
 ## AWS hosting
 
 Recommended: private S3 bucket with CloudFront Origin Access Control (OAC), CloudFront HTTPS and optionally Route 53 custom domain. Upload the contents of this directory (not the enclosing directory) to the S3 bucket. Configure CloudFront default root object `index.html`. Do not enable public S3 website hosting if using private S3 + OAC.
+
+
+## Comments
+
+Visitor comments run on AWS (API Gateway, Lambda, DynamoDB). See `backend/README.md` to deploy, then set the API address in `js/config.js`. Approve comments at `/admin.html`.
