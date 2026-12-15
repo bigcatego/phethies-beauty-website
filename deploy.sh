@@ -132,6 +132,7 @@ IMAGE_ARGS=(
     --exclude "*"
     --include "logo.png"
     --include "*.webp"
+    --include "social-preview.jpg"
     --include "services/*.webp"
     --cache-control "public,max-age=2592000"
 )
